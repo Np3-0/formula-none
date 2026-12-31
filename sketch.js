@@ -1,9 +1,10 @@
 import Car from "./Car.js";
 
 let car;
-let dist = 250;
-let height = 120;
+const dist = 250;
+const height = 120;
 let hud;
+let paused = false;
 
 function setup() {
     createCanvas(windowWidth, windowHeight, WEBGL);
@@ -14,22 +15,7 @@ function setup() {
 }
 
 function draw() {
-    background(220);
-    
-    handleMovement();
-
-    car.update();
-    camera(
-        car.pos.x + sin(car.angle) * dist,
-        car.pos.y - height,
-        car.pos.z + cos(car.angle) * dist,
-        car.pos.x, car.pos.y, car.pos.z
-    );
-
-    drawGround();
-    car.render();
-
-    drawHUD();
+    paused ? showPauseMenu() : showGame();
 }
 
 function drawGround() {
@@ -43,9 +29,29 @@ function drawGround() {
 
 function drawHUD() {
     const kmh = Math.round(Math.abs(car.speed) * 12.05);
+
+    const cx = windowWidth * 0.1;
+    const cy = windowHeight * 0.5;
+    const r = 200;
+    
     hud.clear();
+
+
     hud.fill(0);
-    hud.text(`${kmh} km/h`, 20, 80);
+    hud.stroke(227, 117, 14);
+    hud.strokeWeight(8);
+    hud.arc(cx, cy, r * 2, r * 2, PI, 2 * PI, CHORD);
+
+    const angle = map(kmh, 0, 350, 180, 360, true);
+    const len = r - 20;
+    hud.stroke(255, 0, 0);
+    hud.strokeWeight(5);
+    hud.line(cx, cy, cx + cos(angle) * len, cy + + sin(angle) * len);
+
+    hud.noStroke();
+    hud.fill(255);
+    hud.textAlign(CENTER, CENTER);
+    hud.text(kmh, windowWidth * 0.1, windowHeight * 0.5 - 50);
 
     push();
     camera();
@@ -53,6 +59,58 @@ function drawHUD() {
     image(hud, -width/2, -height/2);
     drawingContext.enable(drawingContext.DEPTH_TEST);
     pop();
+
+}
+
+function showPauseMenu() {
+    hud.clear();
+    hud.background(227, 117, 14, 125);
+
+    hud.push();
+    hud.noStroke();
+    hud.textSize(64);
+    hud.textAlign(CENTER, CENTER);
+    hud.fill(0);
+    hud.text("Formula None", width/2, windowHeight/2);
+    hud.text("Click Escape to resume", width/2, windowHeight/2 + 50);
+    hud.pop();
+
+    renderScene();
+    drawOverlay();
+}
+
+function renderScene() {
+    background(220);
+    camera(
+        car.pos.x + sin(car.angle) * dist,
+        car.pos.y - height,
+        car.pos.z + cos(car.angle) * dist,
+        car.pos.x, car.pos.y, car.pos.z
+    );
+
+    drawGround();
+    car.render();
+}
+
+function drawOverlay() {
+    push();
+    camera();
+    noStroke();
+    drawingContext.disable(drawingContext.DEPTH_TEST);
+    image(hud, -width/2, -windowHeight/2);
+    drawingContext.enable(drawingContext.DEPTH_TEST);
+    pop();
+}
+
+function showGame() {
+    
+    
+    handleMovement();
+
+    car.update();
+    renderScene();
+
+    drawHUD();
 }
 
 function handleMovement() {
@@ -69,6 +127,22 @@ function keyPressed() {
     return false;
 }
 
+function keyReleased(event) {
+
+    if (event.code == "Escape") {
+        paused = !paused;
+    }
+
+    return false;
+}
+
+function windowResized() {
+    resizeCanvas(windowWidth, windowHeight);
+    hud.resizeCanvas(windowWidth, windowHeight);
+}
+
 window.setup = setup;
 window.draw = draw;
 window.keyPressed = keyPressed;
+window.windowResized = windowResized;
+window.keyReleased = keyReleased;
