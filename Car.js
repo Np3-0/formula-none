@@ -36,7 +36,5 @@ export default class Player {
         normalMaterial();
         box(40, 20, 50);
         pop();
-        textSize(32);
-        text(this.speed, 0, 0, 0  );
     }
 }
