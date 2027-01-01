@@ -1,5 +1,6 @@
 import Car from "./Car.js";
 import Button from "./Button.js";
+import ImgButton from "./ImgButton.js";
 import Ticker from "./Ticker.js";
 
 let car;
@@ -10,6 +11,15 @@ let paused = false;
 let titleFont;
 let mode = 0;
 let startButtons = [];
+let stageButtons = [];
+let locations = [
+    {name: "England", link: "/assets/maps/england.png", img: null},
+    {name: "Florida", link: "/assets/maps/florida.png", img: null},
+    {name: "Monaco", link: "/assets/maps/monaco.png", img: null},
+    {name: "Nevada", link: "/assets/maps/nevada.png", img: null},
+    {name: "Spain", link: "/assets/maps/spain.png", img: null},
+];
+let mapLocation = "";
 let startTicker;
 let bestTime = "0";
 
@@ -18,8 +28,11 @@ async function setup() {
     frameRate(60);
     angleMode(DEGREES);
     titleFont = await loadFont("/assets/FasterOne-Regular.ttf");
+    locations.forEach( async location => {
+        location["img"] = await loadImage(location['link']);
+    })
     car = new Car(createVector(100, 200, 20));
-    startTicker = new Ticker(-10, windowHeight * 0.925, windowWidth + 20, 150, 4, 255, 0, ["England", "Monaco", "Florida", "Spain", "Nevada"], windowWidth/5);
+    startTicker = new Ticker(-10, windowHeight * 0.925, windowWidth + 20, 150, 4, 255, 0, locations.map(location => location.name), windowWidth/5);
     textFont(titleFont);
 
     hud = createGraphics(windowWidth, windowHeight);
@@ -28,7 +41,7 @@ async function setup() {
 }
 
 function draw() {
-    if (paused) {
+    if (paused && mode == 1) {
         showPauseMenu();
     } else {
         switch (mode) {
@@ -37,6 +50,10 @@ function draw() {
                 break;
             case 1:
                 showGame();
+                break;
+            case 2:
+                showStageSelect();
+                break;
         }
     }
 }
@@ -113,19 +130,49 @@ function showStartMenu() {
     hud.textSize(windowWidth * 0.03);
     hud.text(`Best Time: ${bestTime == "0" ? "No record yet!" : bestTime}`, windowWidth/4, windowHeight/2);
 
-    startButtons[0] = new Button(windowWidth * (2/3), windowHeight/7, windowWidth * 0.2, 250, 25, "Start!", windowWidth * 0.04);
-    startButtons[1] = new Button(windowWidth * (2/3), windowHeight/3 + 50, windowWidth * 0.2, 250, 25, "Settings", windowWidth * 0.03);
-    startButtons[2] = new Button(windowWidth * (2/3), windowHeight * (3/5), windowWidth * 0.2, 250, 25, "Credits", windowWidth * 0.035);
-    startButtons.forEach((button) => {
-        button.render(hud);
-    });
+    startButtons[0] = new Button(windowWidth * (2/3), windowHeight/7, windowWidth * 0.2, windowHeight * 0.175, 25, "Start!", windowWidth * 0.04);
+    startButtons[1] = new Button(windowWidth * (2/3), windowHeight/3 + 50, windowWidth * 0.2, windowHeight * 0.175, 25, "Settings", windowWidth * 0.03);
+    startButtons[2] = new Button(windowWidth * (2/3), windowHeight * (3/5), windowWidth * 0.2, windowHeight * 0.175, 25, "Credits", windowWidth * 0.035);
+    startButtons.forEach((button) => button.render(hud));
 
     const isHovering = startButtons.some((button) => button.contains(mouseX, mouseY));
     cursor(isHovering ? HAND : ARROW);
     startTicker.update();
     startTicker.render(hud);
+    hud.pop();
+
+    renderScene();
+    drawOverlay();
+}
+
+function showStageSelect() {
+    hud.clear();
+    hud.background(227, 117, 14);
+
+    hud.push();
+    hud.textAlign(CENTER, CENTER)
+    hud.textSize(windowWidth * .04);
+    hud.fill(0)
+    hud.text("Choose Stage!", windowWidth/2, windowHeight/6);
+
+    const scale = 0.75;
+    const gap = windowWidth * 0.07;
+    const buttonWidth = ((windowWidth * 0.9 - windowWidth * 0.009 * (locations.length - 1)) / locations.length) * scale;
+    const rowWidth = buttonWidth * locations.length + gap * (locations.length - 1);
+    const start = (windowWidth - rowWidth)/2;
+
+    locations.forEach((location, index) => {
+        const x = start + index * (buttonWidth + gap);
+        stageButtons[index] = new ImgButton(x, windowHeight/4, buttonWidth, windowHeight/3 * scale, 25, location["name"], windowWidth * 0.03 * scale, location["img"]);
+    });
+
+    stageButtons.push(new Button(windowWidth/3, windowHeight * (3/4), windowWidth/3, windowHeight/5, 25, `Go to ${mapLocation ? mapLocation : "someplace"}`, windowWidth * 0.03));
+    stageButtons.forEach((button) => button.render(hud));
+    const isHovering = stageButtons.some((button) => button.contains(mouseX, mouseY));
+    cursor(isHovering ? HAND : ARROW);
 
     hud.pop();
+
     renderScene();
     drawOverlay();
 }
@@ -185,7 +232,23 @@ function keyReleased(event) {
 
 function mousePressed() {
     if (mode == 0 && startButtons[0].contains(mouseX, mouseY)) {
-        mode = 1;
+        cursor(ARROW);
+        mode = 2;
+    } else if (mode == 2) {
+        if (stageButtons[0].contains(mouseX, mouseY)) {
+            mapLocation = "England";
+        } else if (stageButtons[1].contains(mouseX, mouseY)) {
+            mapLocation = "Florida";
+        } else if (stageButtons[2].contains(mouseX, mouseY)) {
+            mapLocation = "Monaco";
+        } else if (stageButtons[3].contains(mouseX, mouseY)) {
+            mapLocation = "Nevada";
+        } else if (stageButtons[4].contains(mouseX, mouseY)) {
+            mapLocation = "Spain";
+        } else if (stageButtons[5].contains(mouseX, mouseY) && mapLocation != "") {
+            cursor(ARROW);
+            mode = 1;
+        }
     }
     return false;
 }
